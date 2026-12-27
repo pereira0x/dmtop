@@ -1,80 +1,110 @@
 # dmtop
 
-Chat in an Instagram DM from your terminal while Brave stays in the background. Built with TypeScript, Ink and Playwright Core. The app attaches to the Brave window you already use. There’s no browser extension, second browser, backend or database.
+Read and reply to Instagram DMs from your terminal while Brave stays in the background. Switch chats, scroll through history and open photos with the keyboard. The terminal bell alerts you to new messages in the open chat.
 
-## Start on macOS
+[Try the demo](#try-the-demo) · [Connect to Brave](#connect-to-brave-on-macos) · [Keyboard shortcuts](#keyboard-shortcuts) · [Troubleshooting](#troubleshooting)
 
-Use Node.js 20.18 or newer with npm and an up-to-date Brave installation. On an Apple Silicon Mac with Homebrew, run these commands once from the project directory.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo.png">
+  <img src="docs/demo.gif" alt="The dmtop demo switches from Mira to Noah, opens two landscape photos, then types and sends a sample reply.">
+</picture>
+
+*Recorded in demo mode with fictional chats and generated landscapes. [View a still frame](docs/demo.png).*
+
+## Try the demo
+
+Use [Node.js 24 LTS](https://nodejs.org/en/download) with npm, Git and an interactive terminal. The demo runs locally without Brave or an Instagram account.
 
 ```sh
+git clone https://github.com/pereira0x/dmtop.git
+cd dmtop
 npm ci
+npm run demo
+```
+
+`npm ci` installs the locked dependencies and builds the CLI. To replay the example, press **↓** and **Enter** to open Noah’s chat, **Tab** to enlarge the blue photo, then **←** to see the sunset. Press **Esc**, type a reply and hit **Enter**. Demo replies disappear when you quit with **Ctrl+C**.
+
+## Connect to Brave on macOS
+
+Live mode uses the Instagram tab in your existing [Brave](https://brave.com/download/) window. You only sign in through Instagram. There’s no browser extension, API key or separate Playwright browser to install.
+
+> [!IMPORTANT]
+> [Remote debugging](https://developer.chrome.com/blog/remote-debugging-port) gives a connected program broad access to your browser. Approve only a connection you just started. Opening a chat can mark messages as seen. In live mode, **Enter** in the reply box sends a real DM.
+
+1. In Brave, sign in to [Instagram](https://www.instagram.com/direct/inbox/) and leave the inbox sidebar visible. You can also open a specific thread.
+2. Enter `brave://inspect/#remote-debugging` in the address bar and enable remote debugging.
+3. After [installing dmtop](#try-the-demo), run `npm start` in the project directory. Approve the connection prompt in Brave, then return to your terminal.
+4. Choose a conversation with **↑** or **↓** and press **Enter**. Chats marked **● open** already have a tab. Selecting a recent chat switches the existing inbox tab.
+5. Check the name and handle in the title bar before replying. Type your message and press **Enter** to send text or emoji.
+6. Press **Esc** to return to the picker or **Ctrl+C** to disconnect. Your Brave tabs stay open. Turn off remote debugging when you’re done.
+
+### Run from any directory
+
+On macOS, you can link the included launcher into a directory on your `PATH`. For example, on an Apple Silicon Mac with Homebrew, run these commands from the checkout.
+
+```sh
 ln -s "$PWD/dmtop" /opt/homebrew/bin/dmtop
 dmtop --demo
 ```
 
-The install builds the CLI. The link makes `dmtop` available from any directory. Keep this project in place. The demo uses fictional conversations in memory and never connects to Brave. Open Noah’s chat and press **Tab** to try the photo viewer. Press **Ctrl+C** to quit.
+Keep the checkout in place. Run `dmtop` for live mode or `dmtop --help` for a reminder. The launcher prefers `/opt/homebrew/bin/node` and falls back to the Node on your `PATH`.
 
-1. In your existing Brave window, open `brave://inspect/#remote-debugging` and enable remote debugging.
-2. Open your [Instagram inbox](https://www.instagram.com/direct/inbox/) or a DM thread. Leave the inbox sidebar visible. A single tab is enough.
-3. Run `dmtop` from any directory. Approve the connection prompt in Brave, then return to the terminal.
-4. Choose a conversation with **↑ / ↓** and press **Enter**. Already open chats appear first with a **● open** marker. Other rows show the age of the last message. Selecting one switches the existing Brave tab and may mark messages as seen.
-5. Check the name and handle in the title bar. Type a reply and press **Enter** to send. Press **Esc** to pick another chat.
+## Keyboard shortcuts
 
-The launcher uses `/opt/homebrew/bin/node` when available and falls back to the Node on your PATH. If you skip the link, run `npm start` or `npm run demo` in the project directory.
-
-## Keys
-
-| In | Key | Action |
+| Where | Keys | Action |
 | --- | --- | --- |
 | Picker | ↑ / ↓ or k / j | Select a conversation |
-| Picker | Page Up / Page Down | Move by a page of conversations |
 | Picker | Enter / r | Open the selection / refresh the list |
-| Chat | ↑ / ↓ or Page Up / Page Down | Scroll by line or page. On a Mac keyboard, try Fn + ↑ / ↓ for pages. |
-| Chat | End or Fn + → | Jump to the latest messages while scrolled up |
-| Chat | Tab | Open the last visible photo, including a `[Photo]` placeholder, or the latest photo if none are on screen |
-| Photo | ← / → or scroll | Browse photos in the loaded message history |
-| Photo | r | Retry an unavailable preview |
+| Picker or chat | Page Up / Page Down | Move by a page |
+| Chat | ↑ / ↓ | Scroll by line and load older messages |
+| Chat | End | Jump to the latest messages while scrolled up |
+| Chat | Tab | Enlarge the last visible photo or the latest one if none are on screen |
+| Photo | ← / → or scroll | Browse photos in the loaded history |
+| Photo | r | Retry a missing preview |
 | Photo | Esc or Tab | Return to your draft without sending |
-| Picker or chat | Mouse wheel / two-finger scroll | Move through conversations or messages in terminals that forward mouse events |
-| Reply | ← / →, Backspace | Edit by character, including combined emoji |
+| Reply | ← / → or Backspace | Move or delete one character, including a combined emoji |
 | Reply | Ctrl+A / Ctrl+E | Move to the start / end |
 | Reply | Ctrl+W / Ctrl+U | Erase the previous word / clear the draft |
 | Reply | Enter | Send once through Instagram’s composer |
-| Chat | Esc | Return to the picker and discard the terminal draft |
-| Anywhere | Ctrl+C | Disconnect and leave Brave and its tabs open |
+| Chat | Esc | Discard the terminal draft and return to the picker |
+| Anywhere | Ctrl+C | Disconnect and quit |
 
-Use **Control+Command+Space** for the macOS emoji picker. Pasted line breaks become spaces. Messages and long drafts wrap to fit the terminal. The minimum size is 28 columns by 10 rows.
+On a Mac keyboard, try **Fn+↑ / ↓** for paging, **Fn+→** for End and **Control+Command+Space** for emoji. Pasted line breaks become spaces. The mouse wheel and two-finger scrolling work in terminals that forward mouse events. Use a window at least 28 columns wide and 10 rows tall.
 
-**✓ Seen** appears beside your latest outgoing text or photo when Instagram shows a read receipt in the chat. It updates automatically. If receipts are disabled or Instagram shows no receipt, dmtop leaves the marker off. A missing marker doesn’t mean the message is unread.
+## Reading a chat
 
-**New message alerts** use your terminal’s bell. It rings once when one or more incoming messages arrive together in the open chat, even while you scroll or view a photo. Opening a chat, loading history, sending replies and receiving read receipts stay quiet. Press **Esc** to leave the chat and stop alerts.
+- **Mint `‹` marks incoming messages** and violet `›` marks yours. A time starting with `~` is when dmtop first saw a new message. Older messages may have no visible timestamp.
+- **✓ Seen** appears beside your latest outgoing text or photo when Instagram displays a receipt. A missing marker doesn’t tell you whether the message was read.
+- **The terminal bell rings once per batch** of new incoming messages in the open chat, including while you scroll or view a photo. Opening a chat, loading history and receiving read receipts stay quiet. Leave the chat to stop alerts.
+- **Photo thumbnails** use colored terminal cells. The expanded viewer also supports the [iTerm2 inline image format](https://iterm2.com/documentation-images.html) and the [kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/). Enter and pasted text have no effect in the viewer. Videos and other unsupported media may appear as attachment labels.
 
-In iTerm2, open [Settings → Profiles → Terminal](https://iterm2.com/documentation-preferences-profiles-terminal.html). Enable **Show bell icon in tabs** for a visual alert and turn off **Silence bell** for sound. To test your settings without sending a DM, run `printf '\a'` in a shell.
+## Privacy and limitations
 
-## Photo previews
+dmtop is an unofficial client built with TypeScript, Ink and Playwright Core. It reads the interface Instagram renders in Brave, so changes to the site can affect what it can display or send.
 
-Regular photos appear as small color thumbnails in the conversation. As you scroll, dmtop loads missing previews for the messages on your terminal screen. **Tab** opens the photo viewer, where the arrows move between photos even if their previews are still loading. While the viewer is open, Enter and pasted text have no effect. Your draft stays in place.
-
-Apple Terminal, Alacritty and multiplexers such as tmux use colored character cells. Larger windows show more detail. In the expanded view, dmtop can also display PNGs directly using the [iTerm2 inline image format](https://iterm2.com/documentation-images.html) or the [kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/).
-
-dmtop briefly scrolls the selected Brave chat to an older photo, waits for Instagram to display it and restores the previous position. Tall images are captured in visible sections. It checks the conversation, photo and position before and after each capture. It keeps up to 24 previews in memory per open chat, each at most 384 pixels on its longest side. Older previews can load again when you return to them.
-
-dmtop never clicks media, fetches image URLs or writes photos to disk. A photo that Instagram hides or covers, or that fails to load, can remain labeled `[Photo]`. Press **Tab** to try opening its preview, then **r** to retry if needed.
-
-## What dmtop does
-
-- It reads Brave’s local debugging address from `~/Library/Application Support/BraveSoftware/Brave-Browser/DevToolsActivePort` and connects over loopback using [Playwright’s connectOverCDP](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp). Approve only a connection you initiated. You can turn remote debugging off in Brave after quitting.
-- The picker reads open DM headers and the names and ages Instagram has rendered in one inbox sidebar. It skips preview text. When you select a recent chat, dmtop checks the row, clicks it and waits for the new thread URL, selected row and header to agree. Only the selected conversation gets a message observer. Everything stays in memory. dmtop uses the rendered UI without fetching cookies, passwords or private Instagram endpoints.
-- A MutationObserver follows the conversation. To fill the terminal and load older messages as you scroll up, dmtop briefly scrolls the selected chat in Brave and restores its position. It keeps up to 500 recent message slots while the chat is open. Incoming messages use mint and `‹`, yours use violet and `›`. A time prefixed with `~` is when dmtop first saw a new message. Older messages without a visible timestamp have no time label.
-- Replies stay in the terminal until Enter. dmtop checks the tab URL, thread header, profile link when present, and editor before inserting text. It checks them again along with the exact draft before submitting. It refuses to overwrite an existing browser draft. If a send is unconfirmed, check Brave before trying again. There are no automatic retries.
-- The MVP sends text and emoji. Videos and unsupported media may appear as an attachment label. Instagram controls what the page renders and when it updates. Keep the selected tab open and loaded.
+- **The browser connection is local.** dmtop reads `~/Library/Application Support/BraveSoftware/Brave-Browser/DevToolsActivePort` and uses [Playwright over CDP](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp) on `127.0.0.1`. It doesn’t ask for your password, export cookies or call private Instagram APIs.
+- **The picker skips message previews.** It reads open DM headers and the names and ages in one rendered sidebar. Only the selected conversation gets a message observer.
+- **History and previews stay in memory.** dmtop keeps up to 500 message slots and 24 photo previews per open chat. It briefly scrolls the Brave thread to load history or capture a visible photo, then restores the previous position. Previews are at most 384 pixels on their longest side. dmtop doesn’t save a chat archive or write photos to disk.
+- **Replies stay in the terminal until Enter.** dmtop checks the thread, header, profile link when present, editor and exact draft before submitting. It refuses to overwrite an existing browser draft and never retries a send automatically.
 
 ## Troubleshooting
 
-If a recent chat is missing, make sure the sidebar is visible in Brave, scroll the inbox until the row appears and press **r** in the picker. For duplicate names, open the desired thread directly in Brave. Finish any draft in Brave before switching chats. If the tab changes, closes or reloads, press **Esc** and choose it again. A missing or ambiguous header or composer blocks sending. If Brave disconnects, quit and restart dmtop.
-
-If the connection fails, check the remote debugging toggle, approve Brave’s prompt, and make sure your terminal can read the address file above. The default macOS Brave profile location is used. No Playwright browser download is needed.
+| Symptom | What to try |
+| --- | --- |
+| Cannot connect | Use the default macOS Brave profile location. Check the remote debugging toggle, approve Brave’s prompt and make sure your terminal can read the address file above. Restart dmtop after a disconnect. |
+| A chat is missing or has a duplicate name | Scroll the inbox in Brave until the row appears and press **r** in the picker. For duplicate names, open the exact thread in Brave first. |
+| Chat paused or sending blocked | Finish any existing Brave draft. If the tab changed, closed or reloaded, reopen the chat in Brave and reselect it with **Esc** and **Enter**. |
+| Send unconfirmed | Check the conversation **and** the draft in Brave before retrying to avoid sending twice. |
+| Only `[Photo]` appears | Press **Tab**, then **r**. Hidden, covered or unloaded photos may stay unavailable. |
+| No notification sound | Run `printf '\a'` in a shell to test the terminal bell. In [iTerm2 settings](https://iterm2.com/documentation-preferences-profiles-terminal.html), turn off **Silence bell** or enable **Show bell icon in tabs**. |
 
 ## Development
 
-`npm run build` compiles the source. `npm test` rebuilds and runs local tests against a simulated Instagram DOM and terminal. The tests never open a browser or send real messages.
+```sh
+npm run build
+npm test
+```
+
+The test suite rebuilds the CLI and runs against a simulated Instagram page and terminal. It doesn’t open Brave or send real messages.
+
+The CLI runs on Node.js 20.18 or newer. Use Node.js 24 LTS to avoid engine warnings from the test dependencies. The test command enables [loading ES modules with `require()`](https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require) for older Node versions.
