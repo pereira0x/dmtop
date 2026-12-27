@@ -1,0 +1,5 @@
+#!/bin/zsh -f
+# Use the same Node runtime even inside projects that switch versions with nvm.
+node_bin=/opt/homebrew/bin/node
+[[ -x $node_bin ]] || node_bin=node
+exec "$node_bin" "${0:A:h}/dist/cli.js" "$@"

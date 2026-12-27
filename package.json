@@ -1,0 +1,35 @@
+{
+  "name": "dmtop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chat from a terminal using an Instagram conversation already open in Brave.",
+  "type": "module",
+  "bin": {
+    "dmtop": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=20.18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "npm run build",
+    "start": "node dist/cli.js",
+    "demo": "node dist/cli.js --demo",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "ink": "^6.8.0",
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "react": "~19.2.0",
+    "string-width": "^8.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^19.2.0",
+    "jsdom": "^26.1.0",
+    "typescript": "~5.9.3"
+  }
+}
