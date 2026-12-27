@@ -76,6 +76,7 @@ export function App({ list, demo, display }: AppProps) {
 type ChatProps = ReturnType<typeof useSize> & { tab: Thread; demo: boolean; display?: Graphics; back(): void };
 
 function Conversation({ w, h, small, tab, demo, display, back }: ChatProps) {
+  const { stdout } = useStdout();
   const [messages, setMessages] = useState<Message[]>([]);
   const [chat, setChat] = useState<Chat>();
   const [lost, setLost] = useState(false);
@@ -111,6 +112,12 @@ function Conversation({ w, h, small, tab, demo, display, back }: ChatProps) {
       void opened.then(session => session.close()).catch(() => {});
     };
   }, [tab]);
+
+  // Only ring for updates committed to the open chat. Late callbacks after
+  // Esc and changes to the draft or scroll position must stay quiet.
+  useLayoutEffect(() => {
+    if (!lost && messages.some(m => m.arrived)) stdout.write('\x07');
+  }, [stdout, messages, lost]);
 
   const person = chat?.identity ?? tab;
   const thumbnailRows = Math.max(2, Math.min(6, Math.floor((h - 5) / 2)));

@@ -3,7 +3,15 @@ import type { Crop, Photo } from './photos.js';
 // Playwright serializes these functions into the tab. Keep them self-contained
 // and return handles instead of installing helpers on window.
 export type Identity = { name: string; handle: string };
-export type Message = { id: number; text: string; mine: boolean; time?: string; photos?: Photo[]; seen?: boolean };
+export type Message = {
+  id: number;
+  text: string;
+  mine: boolean;
+  time?: string;
+  photos?: Photo[];
+  seen?: boolean;
+  arrived?: boolean; // Only on the first update for a new incoming message.
+};
 
 export function inspectTab(href: string) {
   function header() {
@@ -99,7 +107,7 @@ export function observeChat(tab: ReturnType<typeof inspectTab>) {
   let serial = 0;
   let slots: Element[] = [];
   let first: Element | undefined;
-  let last: Element | null | undefined;
+  let last: Element | undefined;
   let scroll: {
     viewport: HTMLElement; top: number; before?: Element;
     photo?: { id: number; slot: Element; index: number; source: string };
@@ -227,16 +235,19 @@ export function observeChat(tab: ReturnType<typeof inspectTab>) {
       receipt = label && track?.lastElementChild ? { label, end: track.lastElementChild } : undefined;
     const article = list.querySelector(selector);
     // All bubbles can briefly be placeholders between two renders.
-    const virtual = track && track.childElementCount > 1 && (!article || track.contains(article));
+    const virtual = track && (!article || track.contains(article.parentElement));
     slots = [...(virtual ? track.children : list.querySelectorAll(selector))].slice(-500);
     const previousTail = last ? slots.indexOf(last) : -1;
+    // On first load or a replaced track, even offscreen placeholders are
+    // history. Only bubbles appended beyond this point can ring the bell.
+    if (previousTail < 0 && !scroll) last = slots.at(-1);
     const messages: Message[] = [];
     let outgoing = -1;
-    let tail: Element | null = null;
     first = undefined;
 
     for (const [i, slot] of slots.entries()) {
-      const row = virtual ? slot.querySelector<HTMLElement>(selector) : slot as HTMLElement;
+      const arrived = !scroll && previousTail >= 0 && i > previousTail;
+      const row = slot.matches(selector) ? slot as HTMLElement : slot.querySelector<HTMLElement>(selector);
       let message = cache.get(slot);
       if (row) {
         const time = row.closest('[role="group"]')?.querySelector('time');
@@ -244,7 +255,6 @@ export function observeChat(tab: ReturnType<typeof inspectTab>) {
         const photos = photosIn(row, slot);
         const text = body.innerText.trim() || (photos ? '' : body.querySelector('img')?.alt || '[Attachment]');
         const mine = getComputedStyle(row.parentElement!).flexDirection === 'row-reverse';
-        const arrived = !scroll && (last === null || (previousTail >= 0 && i > previousTail));
         message = {
           id: message?.id ?? ++serial, mine, text, photos,
           time: time?.dateTime || time?.innerText || message?.time ||
@@ -254,13 +264,16 @@ export function observeChat(tab: ReturnType<typeof inspectTab>) {
       }
       if (!message) continue;
       first ??= slot;
-      tail = slot;
+      if (arrived) {
+        last = slot;
+        // Keep the notification out of the cache so redraws stay quiet.
+        if (!message.mine) message = { ...message, arrived: true };
+      }
       if (message.mine) outgoing = messages.length;
       messages.push(message);
       if (outgoing >= 0 && receipt?.end.contains(slot))
         messages[outgoing] = { ...messages[outgoing], seen: true };
     }
-    last = tail;
     return messages;
   };
 

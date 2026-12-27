@@ -145,6 +145,7 @@ test('the observer sees only the selected timeline and stops without leaving a p
   assert.deepEqual({ ...tab.identity }, expected);
   const stream = watch();
   const initial = await stream.next();
+  assert.ok(initial.every(m => !m.arrived));
   assert.deepEqual(Array.from(initial, m => [m.text, m.mine, m.time]), [
     ['Morning 👋', false, undefined], ['Hey', true, undefined],
   ]);
@@ -153,10 +154,13 @@ test('the observer sees only the selected timeline and stops without leaving a p
   const next = await pending;
   assert.equal(next.length, 3);
   assert.notEqual(next[2].id, next[1].id);
+  assert.deepEqual(Array.from(next.filter(m => m.arrived), m => m.id), [next[2].id]);
   assert.match(next[2].time, /^~\d\d:\d\d$/);
   const edited = stream.next();
   get('[role=presentation]').firstChild.data = 'Edited';
-  assert.equal((await edited)[0].text, 'Edited');
+  const updated = await edited;
+  assert.equal(updated[0].text, 'Edited');
+  assert.ok(updated.every(m => !m.arrived));
   const end = stream.next();
   stream.stop();
   assert.equal(await end, null);
@@ -421,6 +425,54 @@ function withReceipt(viewport, text = 'Seen') {
   return label;
 }
 
+test('only new incoming bubbles trigger alerts, including messages received while loading history', async t => {
+  const f = fixture(t);
+  const viewport = virtualList(f);
+  const track = viewport.firstElementChild.firstElementChild;
+  viewport.scrollTop = -400;
+  const stream = f.watch();
+  t.after(() => stream.stop());
+  const arrivals = async () => Array.from(await stream.next()).filter(m => m.arrived).map(m => m.text);
+  assert.deepEqual(await arrivals(), []);
+  viewport.scrollTop = 0;
+  assert.deepEqual(await arrivals(), []); // Previously hidden bubbles are already in the chat.
+  track.append(f.append('Mine', true));
+  assert.deepEqual(await arrivals(), []);
+  const label = withReceipt(viewport);
+  assert.deepEqual(await arrivals(), []);
+  assert.equal(stream.older(), true);
+  track.append(f.append('A reply'));
+  assert.equal(stream.captured(), true);
+  stream.restore();
+  assert.deepEqual(await arrivals(), ['A reply']);
+  label.remove();
+  assert.deepEqual(await arrivals(), []);
+  const placeholder = f.window.document.createElement('div');
+  track.append(placeholder);
+  assert.deepEqual(await arrivals(), []);
+  placeholder.append(f.append('A reply'));
+  assert.deepEqual(await arrivals(), ['A reply']);
+  viewport.scrollTop = 0;
+  assert.deepEqual(await arrivals(), []);
+  const replacement = track.cloneNode(true);
+  track.replaceWith(replacement);
+  assert.deepEqual(await arrivals(), []);
+  replacement.append(f.append('After remount'));
+  assert.deepEqual(await arrivals(), ['After remount']);
+});
+
+test('a chat with only one message can alert on the next one', async t => {
+  const f = fixture(t);
+  const viewport = virtualList(f, 1, 1);
+  const stream = f.watch();
+  t.after(() => stream.stop());
+  const [first] = await stream.next();
+  viewport.firstElementChild.firstElementChild.append(f.append('Hello again'));
+  const [original, next] = await stream.next();
+  assert.equal(original.id, first.id);
+  assert.ok(next.arrived);
+});
+
 const marked = rows => Array.from(rows).filter(m => m.seen).map(m => m.text);
 
 test('only a rendered receipt marks the last outgoing message, even after incoming replies', async t => {
@@ -564,7 +616,9 @@ test('history paging works when the scroll area mounts after the chat header', a
   const stream = f.watch();
   assert.equal((await stream.next()).length, 0);
   const viewport = virtualList(f);
-  assert.equal((await stream.next()).length, 6);
+  const first = await stream.next();
+  assert.equal(first.length, 6);
+  assert.ok(first.every(m => !m.arrived && !m.time));
   assert.equal(stream.older(), true);
   assert.equal(stream.captured(), true);
   stream.restore();

@@ -73,6 +73,49 @@ function terminal(t, tabs) {
   return { app, stdin, stdout, waitFor };
 }
 
+test('one terminal bell per incoming update, even while scrolled up, only in the open chat', async t => {
+  const history = Array.from({ length: 14 }, (_, id) => ({ id, text: 'line-' + id, mine: false }));
+  let update;
+  const { stdin, stdout, waitFor } = terminal(t, [{
+    name: 'Rae', handle: 'rae.test', id: '123',
+    async open(notify) {
+      update = notify;
+      notify(history);
+      return { identity: this, async close() {} };
+    },
+  }]);
+  let bells = 0;
+  stdout.on('data', data => { bells += data.toString().split('\x07').length - 1; });
+  await waitFor(frame => frame.includes('› Rae'));
+  stdin.write('\r');
+  await waitFor(frame => frame.includes('line-13') && !frame.includes('Checking'));
+  stdin.write('draft');
+  stdin.write('\x1b[A');
+  await waitFor(frame => frame.includes('↓ 1') && frame.includes('draft'));
+  const mine = { id: 14, text: 'Hey', mine: true };
+  update([...history, mine]);
+  update([...history, { ...mine, seen: true }]);
+  await waitFor(frame => frame.includes('↓ 2'));
+  assert.equal(bells, 0);
+  const incoming = [15, 16].map(id => ({ id, text: 'Hey\x07', mine: false }));
+  update([...history, mine, ...incoming.map(m => ({ ...m, arrived: true }))]);
+  await waitFor(frame => frame.includes('↓ 4') && frame.includes('draft'));
+  assert.equal(bells, 1);
+  update([...history, mine, ...incoming]);
+  stdin.write('\x1b[F');
+  await waitFor(frame => frame.includes('latest') && frame.includes('Hey'));
+  assert.equal(bells, 1);
+  const next = { id: 17, text: 'Again', mine: false, arrived: true };
+  update([...history, mine, ...incoming, next]);
+  await waitFor(frame => frame.includes('Again'));
+  assert.equal(bells, 2);
+  stdin.write('\x1b');
+  await waitFor(frame => frame.includes('› Rae'));
+  update([{ ...next, id: 18 }]);
+  await tick();
+  assert.equal(bells, 2);
+});
+
 test('Ink selects, scrolls, follows new messages, handles paste, resizes and leaves the chat', async t => {
   let notify;
   const messages = Array.from({ length: 20 }, (_, i) => ({ id: i, text: 'item-' + i, mine: i % 2 === 0 }));
@@ -311,9 +354,12 @@ test('Tab opens the visible photo, arrows browse and the viewer protects the dra
   stdin.write('\x1b[200~do not insert\nplease\x1b[201~');
   stdin.write('\x1b[D');
   await waitFor(frame => frame.includes('1/2'));
+  let bells = 0;
+  stdout.on('data', data => { if (data.toString() === '\x07') bells++; });
   messages.push(picture(33));
-  notify([...messages]);
+  notify([...messages, { id: 34, text: 'Still there?', mine: false, arrived: true }]);
   await waitFor(frame => frame.includes('1/3'));
+  assert.equal(bells, 1);
   stdin.write('\x1b[<65;10;3M');
   await waitFor(frame => frame.includes('2/3'));
   stdout.columns = 28;
@@ -322,6 +368,7 @@ test('Tab opens the visible photo, arrows browse and the viewer protects the dra
   await waitFor(frame => frame.includes('2/3') && frame.trimEnd().split('\n').length === 10);
   stdin.write('\x1b');
   await waitFor(frame => frame.includes('keep me') && !frame.includes('insert'));
+  assert.equal(bells, 1);
   assert.deepEqual(sent, []);
   // Ink can deliver Shift+Tab and Enter in the same batch, before the next render.
   stdin.write('\x1b[Z\r');

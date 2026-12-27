@@ -47,6 +47,10 @@ Use **Control+Command+Space** for the macOS emoji picker. Pasted line breaks bec
 
 **✓ Seen** appears beside your latest outgoing text or photo when Instagram shows a read receipt in the chat. It updates automatically. If receipts are disabled or Instagram shows no receipt, dmtop leaves the marker off. A missing marker doesn’t mean the message is unread.
 
+**New message alerts** use your terminal’s bell. It rings once when one or more incoming messages arrive together in the open chat, even while you scroll or view a photo. Opening a chat, loading history, sending replies and receiving read receipts stay quiet. Press **Esc** to leave the chat and stop alerts.
+
+In iTerm2, open [Settings → Profiles → Terminal](https://iterm2.com/documentation-preferences-profiles-terminal.html). Enable **Show bell icon in tabs** for a visual alert and turn off **Silence bell** for sound. To test your settings without sending a DM, run `printf '\a'` in a shell.
+
 ## Photo previews
 
 Regular photos appear as small color thumbnails in the conversation. As you scroll, dmtop loads missing previews for the messages on your terminal screen. **Tab** opens the photo viewer, where the arrows move between photos even if their previews are still loading. While the viewer is open, Enter and pasted text have no effect. Your draft stays in place.
